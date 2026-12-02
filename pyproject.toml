@@ -1,0 +1,31 @@
+[project]
+name = "toolshop-pytest-automation"
+version = "0.1.0"
+description = "Pytest, Playwright and Requests automation framework for Toolshop"
+requires-python = ">=3.12"
+dependencies = [
+    "playwright>=1.50,<2",
+    "pytest>=8.3,<9",
+    "requests>=2.32,<3",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Keep the default run serial and deterministic. Enable parallel execution with
+# `pytest -n auto` or `pytest -n 2`; xdist creates one process per worker.
+addopts = "-ra"
+log_cli = true
+log_cli_level = "INFO"
+log_cli_format = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+log_cli_date_format = "%H:%M:%S"
+markers = [
+    "ui: browser-based tests",
+    "api: REST API tests",
+    "e2e: end-to-end workflows",
+    "mutation: tests that change remote application state",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+

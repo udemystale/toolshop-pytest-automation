@@ -100,11 +100,55 @@ The framework will provide:
 - Video recordings of failed tests
 - Execution logs
 
+> Status note: the feature and reporting lists above describe the target
+> roadmap. The currently implemented baseline is the settings module, Pytest
+> hooks/fixtures, Chromium-capable Playwright UI smoke tests, the Products API
+> client, console logging, and VS Code debugging. See the roadmap below.
+
+## Documentation
+
+- [Framework architecture](docs/FRAMEWORK_ARCHITECTURE.md)
+- [Execution flow](docs/EXECUTION_FLOW.md)
+- [Fixture lifecycle](docs/FIXTURE_LIFECYCLE.md)
+- [Python concepts](docs/PYTHON_CONCEPTS.md)
+- [Playwright concepts](docs/PLAYWRIGHT_CONCEPTS.md)
+- [Senior SDET interview questions](docs/INTERVIEW_QUESTIONS.md)
+- [CI/CD workflow](docs/CI_CD_WORKFLOW.md)
+
+## Current execution
+
+```powershell
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python -m pytest -s -v
+```
+
+The default tests are safe smoke checks against the public demo application.
+Mutation tests should require an explicit `RUN_MUTATIONS=true` opt-in.
+
+## Parallel execution
+
+Parallel execution is intentionally opt-in:
+
+```powershell
+python -m pytest -n auto
+python -m pytest -n 2 --dist loadfile
+```
+
+Each xdist worker is a separate Python process. Session-scoped fixtures such as
+Playwright and the browser are therefore created once per worker, while the
+function-scoped page remains isolated per test. Use unique remote test data for
+mutation tests; parallel workers do not isolate shared server-side accounts.
+
 ## Development Roadmap
 
-- [ ] Repository and project initialization
-- [ ] Python environment and dependency configuration
-- [ ] Pytest framework setup
-- [ ] Page Object Model implementation
-- [ ] UI smoke test automation
-- [ ] UI regression test
+- [x] Repository and project initialization
+- [x] Python environment and dependency configuration
+- [x] Pytest framework setup
+- [x] Page Object Model implementation
+- [x] UI smoke test automation
+- [x] API smoke test automation
+- [x] Fixture and interview documentation
+- [ ] Failure screenshots, videos and traces
+- [ ] Full UI regression and purchase workflow
+- [ ] GitHub Actions workflow
