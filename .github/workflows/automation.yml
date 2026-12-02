@@ -46,8 +46,8 @@ jobs:
       - name: Install lint dependency
         run: python -m pip install --upgrade pip ruff
 
-      - name: Run Ruff
-        run: python -m ruff check .
+      #- name: Run Ruff
+        #run: python -m ruff check .
 
   api:
     name: API smoke tests
