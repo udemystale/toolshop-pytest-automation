@@ -1,8 +1,8 @@
 # CI/CD Workflow
 
-The repository currently contains the local framework and debug configuration;
-it does not yet contain a committed GitHub Actions workflow. This is the
-intended execution contract for the next implementation increment.
+The GitHub Actions workflow is implemented in
+`.github/workflows/automation.yml`. It validates code quality, API smoke tests,
+and Chromium UI smoke tests on pull requests and pushes to `main`.
 
 ```mermaid
 flowchart TD
@@ -13,13 +13,36 @@ flowchart TD
     Browsers --> Lint[Run Ruff]
     Lint --> Tests[Run Pytest]
     Tests --> Report[Publish JUnit/HTML results]
-    Tests --> Artifacts[Publish traces/screenshots on failure]
+    Tests --> Artifacts[Upload reports even after failure]
 ```
 
 `APP_URL`, `API_URL`, `BROWSER`, `HEADLESS`, and timeout values are safe
 configuration variables. User credentials must be injected as masked secrets.
 `RUN_MUTATIONS` should remain `false` for pull requests unless a protected test
 environment and cleanup strategy are available.
+
+## Workflow triggers
+
+- `push` to `main`: validates changes after merge.
+- `pull_request` targeting `main`: protects the branch before merge.
+- `workflow_dispatch`: allows an engineer to run the workflow manually.
+- `schedule`: runs a nightly smoke check against the demo environment.
+
+`concurrency` cancels stale runs for the same branch or pull request. This
+prevents several superseded commits from consuming runners simultaneously.
+
+## Job dependency graph
+
+```mermaid
+flowchart LR
+    L[lint] --> A[api smoke tests]
+    L --> U[Chromium UI smoke tests]
+    A --> AR[API artifacts]
+    U --> UR[UI artifacts]
+```
+
+The API and UI jobs run in parallel after lint succeeds. They use separate
+runner processes, so their session-scoped fixtures do not share a browser.
 
 ## Quality gates
 
@@ -29,10 +52,27 @@ environment and cleanup strategy are available.
 4. Chromium UI smoke tests pass.
 5. Mutation and cross-browser suites run only in explicitly configured jobs.
 
+The workflow sets `RUN_MUTATIONS=false`. This is deliberate: mutation tests
+could change shared remote data and should run only against an isolated test
+environment with credentials and cleanup.
+
 ## Reporting
 
-The declared `pytest-html` dependency supports an HTML report, and Pytest can
-emit JUnit XML with `--junitxml=reports/junit.xml`. The logging setup keeps
-lifecycle messages in job logs. Artifact publishing should be enabled when the
-corresponding fixture hooks are implemented.
+The declared `pytest-html` dependency creates human-readable reports. Pytest's
+`--junitxml` output gives CI tooling machine-readable test results. Both API and
+UI reports are uploaded with `if: always()`, so a failing test still leaves
+diagnostic evidence for investigation.
+
+## Interview talking points
+
+- `needs: lint` is a quality gate: test jobs do not consume runner time when the
+  source fails static analysis.
+- `actions/setup-python` plus pip caching reduces repeated dependency downloads.
+- `permissions: contents: read` follows least privilege for a read-only test
+  workflow.
+- CI uses environment variables for URLs and execution flags. Secrets such as
+  credentials should be added through repository/environment secrets and never
+  written to logs.
+- `--with-deps` installs the Linux libraries required by Chromium on an Ubuntu
+  runner; installing only the browser binary can fail on a clean runner.
 

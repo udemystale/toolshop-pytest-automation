@@ -151,4 +151,4 @@ mutation tests; parallel workers do not isolate shared server-side accounts.
 - [x] Fixture and interview documentation
 - [ ] Failure screenshots, videos and traces
 - [ ] Full UI regression and purchase workflow
-- [ ] GitHub Actions workflow
+- [x] GitHub Actions workflow
